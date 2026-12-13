@@ -23,3 +23,9 @@ Run either command from the site folder. Node v26.13.0 in the sandbox summarized
 - The page tests use a DOM stub. They cover document order, the primary reveal action, the near-level readings and both curves, the rate assumption, direct SVG labels, and the data-URL icon. They also cover the phone scroll trigger, the embedded core bytes, adding and rejecting readings, and Reset.
 - Calculated contrast for 12 text and eight graphics or control palette pairs used by the page. The lowest ratios were 6.28:1 for text and 3.08:1 for graphics and controls. Full WCAG 2.2 AA conformance remains unverified. [WCAG 2.2 contrast minimum](https://www.w3.org/TR/WCAG22/#contrast-minimum) · [WCAG 2.2 non-text contrast](https://www.w3.org/TR/WCAG22/#non-text-contrast)
 - Chromium was installed, but startup in the sandbox failed with “shutdown: Operation not permitted (1).” No browser tests ran. Live checks for keyboard and reduced-motion behavior, horizontal overflow at 360 px, favicon requests, and loading through `file://` and an HTTP subfolder remain unverified. [v2 change checklist](CHANGES_v2.md)
+
+## Re-check on the builder's Mac (Claude Code, 2026-12-13)
+
+The coding agents' sandbox could not start Chromium, so Claude Code re-ran the checks on the builder's Mac.
+
+`node --test` (with a headless Chromium available): 21 tests, 21 passed, 0 failed, 0 skipped. These are core, DOM-stub page and MCP tests; they do not drive a real browser. Pages were served locally and also opened directly from the files (file://). At 1440 px and 360 px wide, Chromium reported no console errors and no horizontal overflow, and the main button worked in both widths. The button checked was **Show two possibilities**. Keyboard, screen-reader and reduced-motion checks have not been run.
