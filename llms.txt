@@ -1,0 +1,17 @@
+# Between the Dots
+
+Between the Dots answers whether a temperature was strictly above a threshold at a given time, under a caller-supplied maximum absolute rate of change.
+
+## Tool
+
+Start the MCP stdio server with node mcp/server.mjs from the directory containing index.html. The server exposes gap_ink. Its JSON Schema is in api/gap_ink.json.
+
+Send observations as an array of objects with time (minutes from a common origin) and value (degrees Celsius). Use at least one observation and strictly increasing times. Supply maxRate (non-negative degrees Celsius per minute), time (query minute from the same origin), and threshold (degrees Celsius). The following argument object tests a noon threshold.
+
+{"observations":[{"time":700,"value":18},{"time":740,"value":18}],"maxRate":0.25,"time":720,"threshold":20}
+
+Read classification.kind first. A measured time has an exact observation. A time between observations includes beforeTime and afterTime. A time outside the record uses only the nearest end observation to constrain the range.
+
+A determined result has answer "yes" or "no" under the supplied rate. Equality counts as "no". An undetermined result has witnesses.above and witnesses.atOrBelow. Each is an ordered array of knots joined by straight segments. Label each “One curve that fits every reading”. The curves demonstrate possible answers under the assumption. They give no probability or forecast. Bounds are the inclusive feasible minimum and maximum in degrees Celsius.
+
+If the readings exceed the supplied rate, the call returns a tool error. Ask the caller to verify the readings, time units, or rate.

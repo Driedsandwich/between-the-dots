@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Test what a temperature log can tell you between readings.">
+  <title>Between the Dots</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231746b8'/%3E%3Cpath d='M7 21l18-10' stroke='white' stroke-dasharray='3 2'/%3E%3Ccircle cx='7' cy='21' r='3' fill='white'/%3E%3Ccircle cx='25' cy='11' r='3' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="intro">
+      <h1>Between the Dots</h1>
+      <p class="tagline">A line between two readings is not a reading.</p>
+      <p class="privacy">Runs entirely in your browser. Nothing is uploaded or sent.</p>
+    </header>
+
+    <section class="demo" aria-labelledby="example">
+      <header class="demo-header">
+        <h2 id="example">Example: a temperature log</h2>
+      </header>
+
+      <figure class="plot-figure plot-row" aria-labelledby="straight-heading">
+        <h3 id="straight-heading">What a straight line claims</h3>
+        <svg id="straight-chart" class="chart" role="img" aria-labelledby="straight-heading"
+             aria-describedby="straight-chart-description">
+          <desc id="straight-chart-description">The chart appears when the example loads.</desc>
+        </svg>
+        <figcaption class="straight-answer" id="straight-answer"></figcaption>
+      </figure>
+
+      <section class="evidence" id="evidence" aria-labelledby="question-text">
+        <div>
+          <h3 class="question-text" id="question-text">Did it go above 20 °C at 12:00?</h3>
+          <p class="badge" id="badge"><span id="badge-icon" aria-hidden="true">?</span> <span id="badge-text">Not determined by the readings</span></p>
+        </div>
+        <dl class="range">
+          <dt id="range-label">Possible range at 12:00</dt>
+          <dd><strong id="range">13–23 °C</strong> <span id="assumed-rate">assuming up to 0.25 °C per minute</span></dd>
+        </dl>
+        <p class="detail" id="verdict-detail" hidden></p>
+      </section>
+
+      <section class="plot-row lower-row plot-figure" id="lower-plot" aria-labelledby="lower-heading">
+        <div class="plot-header">
+          <h3 id="lower-heading">What the readings allow</h3>
+          <div class="view-toggle" role="group" aria-label="Lower chart view">
+            <button class="primary" id="possibilities" type="button" aria-pressed="false" aria-controls="chart curve-key" disabled>Show two possibilities</button>
+            <button id="readings-view" type="button" aria-pressed="true" aria-controls="chart curve-key" disabled>Show only readings</button>
+          </div>
+        </div>
+        <svg id="chart" class="chart" role="img" aria-labelledby="lower-heading"
+             aria-describedby="chart-description">
+          <desc id="chart-description">The chart appears when the example loads.</desc>
+        </svg>
+        <div class="chart-caption">
+          <div class="chart-key">
+            <p><span class="key-dot" aria-hidden="true"></span> Reading</p>
+            <p id="gap-key"><span class="key-gap" aria-hidden="true"></span> Gap between readings</p>
+            <p id="shared-key" hidden><span class="key-shared" aria-hidden="true"></span> Shared joins</p>
+          </div>
+          <div class="curve-key" id="curve-key" hidden>
+            <p id="curve-unavailable" hidden>Two curves are available when both answers fit the readings.</p>
+            <ul id="curve-items" hidden>
+              <li>
+                <span class="swatch above" aria-hidden="true"></span>
+                <strong id="above-value"></strong>
+              </li>
+              <li>
+                <span class="swatch below" aria-hidden="true"></span>
+                <strong id="below-value"></strong>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <div class="demo-tools">
+        <details class="data-table" id="log-details">
+          <summary>Readings in the log</summary>
+          <table>
+            <caption class="sr-only">Temperature readings</caption>
+            <thead><tr><th scope="col">Time</th><th scope="col">Temperature (°C)</th></tr></thead>
+            <tbody id="observations"></tbody>
+          </table>
+          <dl>
+            <div><dt>Nearest reading before</dt><dd id="before">11:40 · 18 °C</dd></div>
+            <div><dt>Nearest reading after</dt><dd id="after">12:20 · 18 °C</dd></div>
+          </dl>
+        </details>
+
+        <div class="settings">
+          <fieldset id="controls" disabled>
+            <legend class="sr-only">Question and reading controls</legend>
+            <div class="field-pair">
+              <label for="query-time">Question time
+                <input id="query-time" type="time" min="08:00" max="16:00" step="60" value="12:00" required>
+              </label>
+              <label for="threshold">Threshold (°C)
+                <input id="threshold" type="number" step="0.25" value="20" required>
+              </label>
+            </div>
+            <label for="rate">Maximum rate of change (°C per minute)
+              <input id="rate" type="number" min="0" step="0.01" value="0.25" aria-describedby="rate-help" required>
+            </label>
+            <p class="hint" id="rate-help">A faster rate allows a wider range of temperatures between readings.</p>
+            <div class="edit-actions">
+              <button class="secondary" id="open-reading" type="button" aria-expanded="false" aria-controls="reading-form">Add a reading</button>
+              <button class="quiet" id="reset" type="button">Reset example</button>
+            </div>
+            <form id="reading-form" novalidate hidden>
+              <div class="field-pair">
+                <label for="reading-time">Reading time
+                  <input id="reading-time" type="time" min="08:00" max="16:00" step="60" value="11:55" required>
+                </label>
+                <label for="reading-value">Temperature (°C)
+                  <input id="reading-value" type="number" step="0.25" value="21.75" required>
+                </label>
+              </div>
+              <p id="reading-error" class="form-error" role="alert" hidden></p>
+              <button class="secondary" type="submit">Save reading</button>
+            </form>
+          </fieldset>
+        </div>
+        <p class="sr-only" id="result" role="status" aria-live="polite" aria-atomic="true"></p>
+      </div>
+      <noscript><p class="no-script">Enable JavaScript to explore the temperature log.</p></noscript>
+    </section>
+
+    <section class="info" aria-labelledby="how">
+      <h2 id="how">How it works</h2>
+      <div>
+        <p>Each dot marks a temperature someone could read from the log. A straight join fills the space between dots with estimated temperatures. Set the fastest rate at which the temperature could rise or fall, and the tool uses nearby readings to find the lowest and highest temperatures that fit at the chosen time. If both answers fit, it can show a curve for each answer. If there is a reading at the chosen time, the tool uses its recorded value.</p>
+      </div>
+    </section>
+
+    <section class="info" aria-labelledby="testing">
+      <h2 id="testing">How testing shaped it</h2>
+      <div>
+        <table class="benchmark">
+          <caption class="sr-only">Automated v1 and v2 benchmark</caption>
+          <thead><tr><th scope="col">Metric</th><th scope="col">v1</th><th scope="col">v2</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Confident answers despite ambiguity, out of all questions</th><td>1403/12288 (11.42%)</td><td>0/12288 (0.00%)</td></tr>
+            <tr><th scope="row">False measured claims, out of all measured claims</th><td>3053/11432 (26.71%)</td><td>0/8379 (0.00%)</td></tr>
+            <tr><th scope="row">Witness pairs returned, out of ambiguous questions</th><td>—</td><td>1973/1973 (100.00%)</td></tr>
+            <tr><th scope="row">Valid witness curves, out of returned curves</th><td>—</td><td>3946/3946 (100.00%)</td></tr>
+            <tr><th scope="row">Valid witness pairs, out of returned pairs</th><td>—</td><td>1973/1973 (100.00%)</td></tr>
+          </tbody>
+        </table>
+        <ul class="iteration">
+          <li>v2 checks the possible range before giving a definite answer.</li>
+          <li>v2 labels a value measured only when there is a reading at that exact time.</li>
+          <li>v2 returns a pair of curves when both answers fit.</li>
+          <li>v2 checks the slopes into and out of the question time and moves a rounded value inward if needed.</li>
+          <li>The benchmark checks that the two curves in each pair give opposite answers to the same question.</li>
+        </ul>
+        <p>These are automated tests run by the builder, not user studies. <a href="TESTING.md">Read the testing log</a>.</p>
+      </div>
+    </section>
+
+    <section class="info" aria-labelledby="agents">
+      <h2 id="agents">For AI agents</h2>
+      <ul class="references">
+        <li>Read the input units, result meanings, and an example request in <a href="llms.txt">llms.txt</a>.</li>
+        <li>Check tool arguments and results with the <a href="api/gap_ink.json">API JSON Schema</a>.</li>
+        <li>Run the local stdio server with <code>node mcp/server.mjs</code>. <a href="https://github.com/driedsandwich/between-the-dots/tree/main/mcp">MCP folder</a> · <a href="mcp/server.mjs" download>Download server.mjs</a></li>
+      </ul>
+    </section>
+
+    <section class="info" aria-labelledby="prior">
+      <h2 id="prior">Prior work</h2>
+      <ul class="references">
+        <li>Datawrapper shows gaps as blanks or dashed estimates. Between the Dots can generate two curves that give opposite answers. <a href="https://www.datawrapper.de/docs/missing-data-in-line-charts">Datawrapper, missing data in line charts</a></li>
+        <li>This FU Berlin thesis (2019) explores animation and dashed lines to make missing data visible. Between the Dots uses a rate limit to check a claim inside a gap. <a href="https://www.mi.fu-berlin.de/en/inf/groups/hcc/theses/finished/2019-Theses/animated-transitions-to-support-visualization-of-missing-data/index.html">Animated Transitions to Support Visualization of Missing Data</a></li>
+        <li>imputeTS, an R package, fills missing time-series values and plots the results. Between the Dots checks whether two answers to a threshold question can both fit. <a href="https://www.stat.ethz.ch/CRAN/web/packages/imputeTS/refman/imputeTS.html">imputeTS</a></li>
+        <li>This 2022 study compares ways to show imputed outcomes for scatterplot trends and averages. Between the Dots checks a threshold at one time under a stated maximum rate of change. <a href="https://mucollective.northwestern.edu/files/2022-uncertainty-vis-for-imputations.pdf">Evaluating the Use of Uncertainty Visualisations for Imputations</a></li>
+      </ul>
+    </section>
+
+    <section class="info" aria-labelledby="credits">
+      <h2 id="credits">Credits</h2>
+      <div>
+        <p>Built by a solo student entrant. AI coding agents (OpenAI Codex) wrote the code and screen mock-ups under the entrant's direction. Claude Code (Anthropic) coordinated the agents, re-ran and reviewed the tests and screenshots, and recorded the demo video.</p>
+        <p>The site uses browser APIs. The tooling uses Node.js built-ins (MIT, with separate terms for bundled components). Independent schema validation used Python <code>jsonschema</code> (MIT). <a href="https://github.com/nodejs/node/blob/main/LICENSE">Node.js licence</a></p>
+      </div>
+    </section>
+
+    <footer><span>Between the Dots</span><a href="LICENSE">MIT licence</a></footer>
+  </main>
+
+  <script id="sample" type="application/json">
+{
+  "question": { "time": 720, "threshold": 20 },
+  "window": { "start": 480, "end": 960 },
+  "maxRate": 0.25,
+  "observations": [
+    { "time": 480, "value": 17 },
+    { "time": 700, "value": 18 },
+    { "time": 740, "value": 18 },
+    { "time": 960, "value": 19.25 }
+  ]
+}
+  </script>
+  <script type="module">
+const byId = id => document.getElementById(id);
+const svgNamespace = "http://www.w3.org/2000/svg";
+const sample = JSON.parse(byId("sample").textContent);
+const chart = byId("chart");
+const straightChart = byId("straight-chart");
+const timeInput = byId("query-time");
+const thresholdInput = byId("threshold");
+const rate = byId("rate");
+const readingsView = byId("readings-view");
+const possibilitiesView = byId("possibilities");
+const addReading = byId("open-reading");
+const readingForm = byId("reading-form");
+const readingTime = byId("reading-time");
+const readingValue = byId("reading-value");
+const readingError = byId("reading-error");
+const initialReading = { time: readingTime.value, value: readingValue.value };
+let observations = sample.observations;
+let showPossibilities = false;
+let lastChart;
+
+const clock = minutes => [Math.floor(minutes / 60), minutes % 60]
+  .map(part => String(part).padStart(2, "0")).join(":");
+const temperature = value => `${value} °C`;
+const describeReading = point => point ? `${clock(point.time)} · ${temperature(point.value)}` : "None";
+const atQuestion = (curve, question) => curve.find(point => point.time === question.time).value;
+
+function draw(plot, { question, witnesses, gap }, isLower) {
+  const width = plot.clientWidth || 680;
+  const height = plot.clientHeight || (isLower ? 182 : 166);
+  const top = 10;
+  const bottom = height - (isLower ? 42 : 26);
+  const values = observations.map(point => point.value);
+  if (question) values.push(question.threshold);
+  if (witnesses) values.push(atQuestion(witnesses.above, question), atQuestion(witnesses.atOrBelow, question));
+  const min = Math.min(0, ...values);
+  const max = Math.max(30, ...values);
+  const scale = Math.max(Math.abs(min), max);
+  const lower = min / scale;
+  const span = max / scale - lower;
+  const ticks = min === 0 && max === 30 ? [0, 10, 20, 30] : [min, min / 2 + max / 2, max];
+  const shortNumber = value => Math.abs(value) >= 1000 || (value !== 0 && Math.abs(value) < 0.01)
+    ? value.toExponential(1) : String(Number(value.toPrecision(4)));
+  const left = Math.max(31, 8 + 7 * Math.max(...ticks.map(tick => shortNumber(tick).length)));
+  const right = width - 19;
+  const x = time => left + (right - left) * (time - sample.window.start) / (sample.window.end - sample.window.start);
+  const y = value => top + 9 + (bottom - top - 18) * (1 - (value / scale - lower) / span);
+  const coordinates = point => `${x(point.time)},${y(point.value)}`;
+
+  function svg(tag, attributes, content) {
+    const element = document.createElementNS(svgNamespace, tag);
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    if (content !== undefined) element.textContent = content;
+    plot.append(element);
+  }
+
+  function text(px, py, content, className, anchor = "start") {
+    svg("text", { x: px, y: py, class: className, "text-anchor": anchor }, content);
+  }
+
+  function line(x1, y1, x2, y2, className) {
+    svg("line", { x1, y1, x2, y2, class: className });
+  }
+
+  function polyline(points, className, dash) {
+    const attributes = { class: className, points: points.map(coordinates).join(" "), fill: "none" };
+    if (dash) attributes["stroke-dasharray"] = dash;
+    svg("polyline", attributes);
+  }
+
+  plot.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  plot.replaceChildren();
+  let summary = "Time runs from 08:00 to 16:00. Solid dots mark readings in degrees Celsius.";
+  if (!isLower) summary += " A straight line joins the readings.";
+  if (question) {
+    summary += ` A vertical marker shows ${clock(question.time)}. A horizontal line marks the ${temperature(question.threshold)} threshold.`;
+  }
+  if (isLower && gap) {
+    summary += ` The shaded gap runs from ${clock(gap.previous.time)} to ${clock(gap.next.time)}.`;
+    if (witnesses) {
+      summary += ` The dashed curves reach ${temperature(atQuestion(witnesses.above, question))} and ${temperature(atQuestion(witnesses.atOrBelow, question))} at the question time and share the solid segments outside the gap.`;
+    }
+  }
+  svg("desc", { id: `${isLower ? "chart" : "straight-chart"}-description` }, summary);
+
+  svg("rect", { x: left, y: top, width: right - left, height: bottom - top, class: "plot" });
+  if (isLower && gap) {
+    svg("rect", { x: x(gap.previous.time), y: top,
+      width: x(gap.next.time) - x(gap.previous.time), height: bottom - top, class: "gap" });
+    for (const { time } of [gap.previous, gap.next]) {
+      line(x(time), top, x(time), bottom, "gap-edge");
+    }
+  }
+
+  for (const tick of ticks) {
+    if (!question || Math.abs(y(tick) - y(question.threshold)) >= 7) {
+      line(left, y(tick), right, y(tick), "grid-line");
+    }
+    text(left - 7, y(tick) + 3, shortNumber(tick), "axis-label", "end");
+  }
+
+  if (question) {
+    const queryX = x(question.time);
+    line(queryX, top, queryX, bottom + 5, "time-marker");
+    const thresholdY = y(question.threshold);
+    line(left, thresholdY, right, thresholdY, isLower ? "threshold-line lower-threshold" : "threshold-line");
+  }
+
+  if (!isLower) polyline(observations, "joined");
+  if (isLower && witnesses && gap) {
+    const first = observations.indexOf(gap.previous);
+    const last = observations.indexOf(gap.next);
+    const shared = [observations.slice(0, first + 1), observations.slice(last)]
+      .filter(points => points.length > 1)
+      .map(points => `M${points.map(coordinates).join(" L")}`)
+      .join(" ");
+    if (shared) svg("path", { d: shared, class: "shared", fill: "none" });
+
+    polyline(witnesses.above.slice(first, last + 2), "witness witness-above", "8 4");
+    polyline(witnesses.atOrBelow.slice(first, last + 2), "witness witness-below", "3 4");
+    const queryX = x(question.time);
+    const highY = y(atQuestion(witnesses.above, question));
+    const lowY = y(atQuestion(witnesses.atOrBelow, question));
+    svg("circle", { cx: queryX, cy: highY, r: 4, class: "witness-ring" });
+    svg("path", { d: `M${queryX} ${lowY - 5} l5 5 -5 5 -5 -5z`, class: "witness-diamond" });
+  }
+  for (const point of observations) {
+    svg("circle", { cx: x(point.time), cy: y(point.value), r: 4, class: "reading-dot" });
+  }
+  if (question) {
+    const label = temperature(question.threshold) + (isLower ? " threshold" : "");
+    text(right - 4, y(question.threshold) - 5, label, "threshold-label", "end");
+  }
+
+  text(left - 7, 10, "°C", "axis-label", "end");
+  const gapTimes = isLower && gap ? [gap.previous.time, gap.next.time] : [];
+  const times = [];
+  for (let time = sample.window.start; time <= sample.window.end; time += 120) {
+    if (gapTimes.includes(time)) continue;
+    if (!question || Math.abs(x(time) - x(question.time)) >= 35) times.push(time);
+  }
+  if (question) times.push(question.time);
+  for (const time of times.sort((a, b) => a - b)) {
+    line(x(time), bottom, x(time), bottom + 5, "axis-tick");
+    text(x(time), bottom + 20, clock(time), time === question?.time ? "axis-label query-label" : "axis-label", "middle");
+  }
+  if (gapTimes.length) {
+    const [startTime, endTime] = gapTimes;
+    const startX = x(startTime);
+    const endX = x(endTime);
+    line(startX, bottom, startX, bottom + 8, "axis-tick");
+    line(endX, bottom, endX, bottom + 8, "axis-tick");
+    // Use a second row so the gap labels can flank a nearby question label.
+    const timeLabelWidth = 38;
+    const labelGap = 5;
+    const startLabel = Math.max(timeLabelWidth, Math.min(startX - 2, width - timeLabelWidth - labelGap));
+    const endLabel = Math.max(startLabel + labelGap, Math.min(width - timeLabelWidth, endX + 2));
+    text(startLabel, bottom + 36, clock(startTime), "axis-label gap-label", "end");
+    text(endLabel, bottom + 36, clock(endTime), "axis-label gap-label", "start");
+  }
+}
+
+function drawCharts() {
+  draw(straightChart, lastChart, false);
+  draw(chart, lastChart, true);
+}
+
+function showLowerPlot() {
+  if (!window.matchMedia("(max-width: 779px)").matches) return;
+  const lowerPlot = byId("lower-plot");
+  const { top, bottom } = lowerPlot.getBoundingClientRect();
+  if (top < 0 || bottom > window.innerHeight) {
+    lowerPlot.scrollIntoView({ block: "start", behavior: "instant" });
+  }
+}
+
+function fieldError(input, message) {
+  const error = new Error(message);
+  error.input = input;
+  return error;
+}
+
+function parseTime(input, message) {
+  if (!input.validity.valid) throw fieldError(input, message);
+  const [hour, minute] = input.value.split(":").map(Number);
+  return hour * 60 + minute;
+}
+
+function parseNumber(input, message, minimum = -Infinity) {
+  const value = input.valueAsNumber;
+  if (!Number.isFinite(value) || value < minimum) throw fieldError(input, message);
+  return value;
+}
+
+function explainError(error) {
+  const conflict = error.message.match(/^Observations at (\d+) and (\d+) exceed the maximum rate\.$/);
+  return conflict
+    ? `The readings at ${clock(Number(conflict[1]))} and ${clock(Number(conflict[2]))} change faster than this rate allows.`
+    : error.message;
+}
+
+function showReadingError(message = "", input) {
+  for (const field of [readingTime, readingValue]) field.removeAttribute("aria-invalid");
+  if (input) input.setAttribute("aria-invalid", "true");
+  readingError.hidden = !message;
+  readingError.textContent = message;
+}
+
+function setReadingForm(open) {
+  readingForm.hidden = !open;
+  addReading.setAttribute("aria-expanded", String(open));
+  showReadingError();
+  if (open) readingTime.focus();
+}
+
+function renderObservations() {
+  const table = byId("observations");
+  table.replaceChildren();
+  for (const point of observations) {
+    const row = table.insertRow();
+    row.insertCell().textContent = clock(point.time);
+    row.insertCell().textContent = point.value;
+  }
+}
+
+function renderAnswer(answer, question, previous, next, error) {
+  let badge = "Check the inputs";
+  let icon = "!";
+  let kind = "error";
+  let detail = error;
+  let range = "—";
+  if (answer) {
+    const { min, max } = answer.bounds;
+    range = min === max ? temperature(min) : `${min}–${max} °C`;
+    if (answer.classification.kind === "measured") {
+      badge = "Measured";
+      icon = "●";
+      kind = "measured";
+      detail = `${answer.answer === "yes" ? "Yes" : "No"}. The reading at ${clock(question.time)} is ${temperature(min)}.`;
+    } else if (answer.status === "undetermined") {
+      badge = "Not determined by the readings";
+      icon = "?";
+      kind = "undetermined";
+      detail = `The range includes temperatures above and at or below ${temperature(question.threshold)}.`;
+    } else {
+      const yes = answer.answer === "yes";
+      badge = yes ? "Yes, determined" : "No, determined";
+      icon = yes ? "✓" : "×";
+      kind = yes ? "yes" : "no";
+      detail = `Every temperature in the range is ${yes ? "above" : "at or below"} ${temperature(question.threshold)}.`;
+    }
+  }
+
+  const questionText = question
+    ? `Did it go above ${temperature(question.threshold)} at ${clock(question.time)}?`
+    : "Did it go above the threshold at the question time?";
+  byId("question-text").textContent = questionText;
+  byId("badge").setAttribute("data-kind", kind);
+  byId("badge-text").textContent = badge;
+  byId("badge-icon").textContent = icon;
+  byId("range-label").textContent = question ? `Possible range at ${clock(question.time)}` : "Possible range";
+  byId("range").textContent = range;
+  byId("before").textContent = question ? describeReading(previous) : "—";
+  byId("after").textContent = question ? describeReading(next) : "—";
+  const assumption = answer && kind !== "measured" ? `assuming up to ${rate.valueAsNumber} °C per minute` : "";
+  byId("assumed-rate").hidden = !assumption;
+  byId("assumed-rate").textContent = assumption;
+  byId("verdict-detail").hidden = kind === "undetermined";
+  byId("verdict-detail").textContent = detail;
+  return `${questionText} ${badge}. ${detail}${assumption ? ` Possible range ${range} ${assumption}.` : ""}`;
+}
+
+async function start() {
+  // A data URL module works when the page is opened directly from disk.
+  const { answerV1, createRecord, witnessPair } = await import(
+    "data:text/javascript," + encodeURIComponent(byId("local-core").textContent)
+  );
+
+  function update(message = "") {
+    let question, answer, previous, next, error;
+    for (const field of [timeInput, thresholdInput, rate]) field.removeAttribute("aria-invalid");
+    try {
+      const time = parseTime(timeInput, "Choose a question time from 08:00 to 16:00.");
+      const threshold = parseNumber(thresholdInput, "Enter a threshold in degrees Celsius.");
+      question = { time, threshold };
+      previous = observations.findLast(point => point.time < time);
+      next = observations.find(point => point.time > time);
+      const maxRate = parseNumber(rate, "Enter a maximum rate of zero or more.", 0);
+      answer = witnessPair(createRecord(observations, maxRate), question);
+    } catch (problem) {
+      (problem.input ?? rate).setAttribute("aria-invalid", "true");
+      error = explainError(problem);
+    }
+
+    const announcement = renderAnswer(answer, question, previous, next, error);
+    const baseline = question && answerV1({ observations, times: observations.map(point => point.time) }, question);
+    const measured = question && observations.some(point => point.time === question.time);
+    byId("straight-answer").textContent = baseline?.status === "determined"
+      ? `The straight line says ${baseline.answer === "yes" ? "yes" : "no"} · ${temperature(baseline.value)} ${measured ? "recorded" : "on the line"} at ${clock(question.time)}.`
+      : "The straight line joins the recorded temperatures.";
+    const gap = question && previous && next && !measured ? { previous, next } : null;
+    byId("gap-key").hidden = !gap;
+    const witnesses = showPossibilities ? answer?.witnesses : undefined;
+    readingsView.setAttribute("aria-pressed", String(!showPossibilities));
+    possibilitiesView.setAttribute("aria-pressed", String(showPossibilities));
+    byId("shared-key").hidden = !witnesses || (previous === observations[0] && next === observations.at(-1));
+    byId("curve-key").hidden = !showPossibilities;
+    byId("curve-items").hidden = !witnesses;
+    byId("curve-unavailable").hidden = Boolean(witnesses);
+    let curveAnnouncement = "";
+    if (witnesses) {
+      const high = temperature(atQuestion(witnesses.above, question));
+      const low = temperature(atQuestion(witnesses.atOrBelow, question));
+      byId("above-value").textContent = `${high} at ${clock(question.time)} · above`;
+      byId("below-value").textContent = `${low} at ${clock(question.time)} · at or below`;
+      curveAnnouncement = ` Curves shown at ${high} and ${low}.`;
+    }
+    const live = byId("result");
+    if (showPossibilities && answer && !witnesses) {
+      curveAnnouncement = " Two curves are available when both answers fit the readings.";
+    }
+    const status = message + announcement + curveAnnouncement;
+    if (live.textContent !== status) live.textContent = status;
+
+    lastChart = { question, witnesses, gap };
+    drawCharts();
+  }
+
+  for (const field of [timeInput, thresholdInput, rate]) field.addEventListener("input", () => update());
+  readingsView.addEventListener("click", () => {
+    if (!showPossibilities) return;
+    showPossibilities = false;
+    update("Readings view selected. ");
+  });
+  possibilitiesView.addEventListener("click", () => {
+    if (!showPossibilities) {
+      showPossibilities = true;
+      update();
+    }
+    showLowerPlot();
+  });
+
+  addReading.addEventListener("click", () => setReadingForm(readingForm.hidden));
+  for (const field of [readingTime, readingValue]) field.addEventListener("input", () => showReadingError());
+  readingForm.addEventListener("submit", event => {
+    event.preventDefault();
+    let updated;
+    try {
+      const time = parseTime(readingTime, "Choose a reading time from 08:00 to 16:00.");
+      const value = parseNumber(readingValue, "Enter a reading in degrees Celsius.");
+      if (observations.some(point => point.time === time)) {
+        throw fieldError(readingTime, "There is already a reading at that time. Choose another time.");
+      }
+      const maxRate = parseNumber(rate, "Enter a maximum rate of zero or more before saving.", 0);
+      updated = [...observations, { time, value }].sort((a, b) => a.time - b.time);
+      createRecord(updated, maxRate);
+    } catch (error) {
+      showReadingError(explainError(error), error.input === rate ? undefined : error.input);
+      return;
+    }
+    observations = updated;
+    renderObservations();
+    setReadingForm(false);
+    addReading.focus();
+    update("Reading added. ");
+  });
+
+  byId("reset").addEventListener("click", () => {
+    observations = sample.observations;
+    timeInput.value = clock(sample.question.time);
+    thresholdInput.value = sample.question.threshold;
+    rate.value = sample.maxRate;
+    readingTime.value = initialReading.time;
+    readingValue.value = initialReading.value;
+    showPossibilities = false;
+    byId("log-details").open = false;
+    setReadingForm(false);
+    renderObservations();
+    update("Example reset. ");
+  });
+  renderObservations();
+  update();
+  byId("controls").disabled = false;
+  readingsView.disabled = false;
+  possibilitiesView.disabled = false;
+  if (typeof ResizeObserver === "function") {
+    const observer = new ResizeObserver(drawCharts);
+    observer.observe(straightChart);
+    observer.observe(chart);
+  }
+}
+
+await start().catch(error => {
+  const message = "Unable to open Between the Dots. " + error.message;
+  byId("badge-text").textContent = "Unable to open";
+  byId("verdict-detail").hidden = false;
+  byId("verdict-detail").textContent = message;
+  byId("result").textContent = message;
+});
+  </script>
+  <script id="local-core" type="text/plain">function requireFinite(value, label) {
+  if (!Number.isFinite(value)) throw new TypeError(`${label} must be a finite number.`);
+}
+
+function reach(duration, maxRate) {
+  const distance = duration * maxRate;
+  if (!Number.isFinite(distance)) {
+    throw new RangeError("The time span or rate is too large to calculate reach.");
+  }
+  return distance;
+}
+
+function withinRate(change, duration, maxRate, maxChange) {
+  return change <= maxChange && change / duration <= maxRate;
+}
+
+// Make a reusable snapshot and verify that the observations themselves are feasible.
+export function createRecord(observations, maxRate) {
+  requireFinite(maxRate, "Maximum rate");
+  if (maxRate < 0) throw new RangeError("Maximum rate must be non-negative.");
+  if (!Array.isArray(observations) || observations.length === 0) {
+    throw new TypeError("Supply at least one observation.");
+  }
+
+  const points = [];
+  for (const point of observations) {
+    requireFinite(point?.time, "Observation time");
+    requireFinite(point?.value, "Observation value");
+    const { time, value } = point;
+    const previous = points.at(-1);
+    if (previous) {
+      const duration = time - previous.time;
+      if (duration <= 0) throw new RangeError("Observation times must be strictly increasing.");
+      const change = Math.abs(value - previous.value);
+      if (!withinRate(change, duration, maxRate, reach(duration, maxRate))) {
+        throw new RangeError(`Observations at ${previous.time} and ${time} exceed the maximum rate.`);
+      }
+    }
+    points.push(Object.freeze({ time, value }));
+  }
+
+  return Object.freeze({
+    observations: Object.freeze(points),
+    times: Object.freeze(points.map(point => point.time)),
+    maxRate,
+  });
+}
+
+// First observation at or after the query, or times.length.
+function lowerIndex(times, time) {
+  let start = 0;
+  let end = times.length;
+  while (start < end) {
+    const middle = start + Math.floor((end - start) / 2);
+    if (times[middle] < time) start = middle + 1;
+    else end = middle;
+  }
+  return start;
+}
+
+function requireQuestion({ time, threshold }) {
+  requireFinite(time, "Question time");
+  requireFinite(threshold, "Threshold");
+}
+
+// Baseline v1 uses the joined line as the answer and measurement label.
+export function answerV1({ observations, times }, question) {
+  requireQuestion(question);
+  const { time, threshold } = question;
+  const index = lowerIndex(times, time);
+  const next = observations[index];
+  let value;
+  if (next?.time === time) {
+    value = next.value;
+  } else {
+    const previous = observations[index - 1];
+    if (!previous || !next) return { status: "outside the record", measured: false };
+    const fraction = (time - previous.time) / (next.time - previous.time);
+    value = previous.value + (next.value - previous.value) * fraction;
+  }
+  return { status: "determined", measured: true, answer: value > threshold ? "yes" : "no", value };
+}
+
+function classifyAt(times, time, index) {
+  if (times[index] === time) return { kind: "measured" };
+  if (index === 0 || index === times.length) return { kind: "outside the record" };
+  return { kind: "between observations", beforeTime: times[index - 1], afterTime: times[index] };
+}
+
+// Pass ascending observation times, or use createRecord(...).times.
+export function classify(times, time) {
+  requireFinite(time, "Time");
+  return classifyAt(times, time, lowerIndex(times, time));
+}
+
+function rangeAt({ observations, maxRate }, time, index) {
+  const next = observations[index];
+  if (next?.time === time) {
+    return { bounds: { min: next.value, max: next.value }, neighbours: [] };
+  }
+
+  const neighbours = [observations[index - 1], next].filter(Boolean).map(point => {
+    const duration = Math.abs(time - point.time);
+    return { value: point.value, duration, reach: reach(duration, maxRate) };
+  });
+  let min = -Infinity;
+  let max = Infinity;
+  // With feasible observations, each farther observation is weaker than its nearest neighbour.
+  for (const point of neighbours) {
+    min = Math.max(min, point.value - point.reach);
+    max = Math.min(max, point.value + point.reach);
+  }
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) {
+    throw new RangeError("The feasible range cannot be represented with finite numbers.");
+  }
+  return { bounds: { min, max }, neighbours };
+}
+
+export function bounds(record, time) {
+  requireFinite(time, "Time");
+  return rangeAt(record, time, lowerIndex(record.times, time)).bounds;
+}
+
+function adjacentFloat(value, up) {
+  if (value === 0) return up ? Number.MIN_VALUE : -Number.MIN_VALUE;
+  const bits = new DataView(new ArrayBuffer(8));
+  bits.setFloat64(0, value);
+  const offset = (value > 0) === up ? 1n : -1n;
+  bits.setBigUint64(0, bits.getBigUint64(0) + offset);
+  return bits.getFloat64(0);
+}
+
+function feasibleKnot(extreme, moveUp, threshold, neighbours, maxRate) {
+  const fits = value => neighbours.every(point =>
+    withinRate(Math.abs(value - point.value), point.duration, maxRate, point.reach));
+  if (fits(extreme)) return extreme;
+  // An outward-rounded bound can go over the rate. Try the adjacent value toward the interior.
+  const interior = adjacentFloat(extreme, moveUp);
+  if (fits(interior)) return interior;
+  const midpoint = extreme / 2 + threshold / 2;
+  if (fits(midpoint)) return midpoint;
+  throw new RangeError("A witness knot is too close to a floating-point boundary.");
+}
+
+// v2 returns a certificate for both answers, or the only feasible answer.
+export function witnessPair(record, question) {
+  requireQuestion(question);
+  const { time, threshold } = question;
+  const index = lowerIndex(record.times, time);
+  const { bounds, neighbours } = rangeAt(record, time, index);
+  const result = { classification: classifyAt(record.times, time, index), bounds };
+  if (bounds.min > threshold) return { ...result, status: "determined", answer: "yes" };
+  if (bounds.max <= threshold) return { ...result, status: "determined", answer: "no" };
+
+  const above = feasibleKnot(bounds.max, false, threshold, neighbours, record.maxRate);
+  const atOrBelow = feasibleKnot(bounds.min, true, threshold, neighbours, record.maxRate);
+  if (above <= threshold || atOrBelow > threshold) {
+    throw new RangeError("Opposite witness knots are too close to a floating-point boundary.");
+  }
+
+  const curve = value => [
+    ...record.observations.slice(0, index),
+    { time, value },
+    ...record.observations.slice(index),
+  ];
+  return { ...result, status: "undetermined", witnesses: { above: curve(above), atOrBelow: curve(atOrBelow) } };
+}
+</script>
+</body>
+</html>

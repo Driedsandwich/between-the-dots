@@ -1,0 +1,9 @@
+{
+  "name": "between-the-dots",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test",
+    "bench": "node bench/compare.mjs"
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "name": "gap_ink",
+  "title": "Between the Dots",
+  "description": "Check whether a temperature was strictly above a threshold at a time under a supplied maximum rate. Returns the feasible range and, when both answers are possible, two curves consistent with the observations.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["observations", "maxRate", "time", "threshold"],
+    "properties": {
+      "observations": {
+        "type": "array",
+        "minItems": 1,
+        "description": "Observations in strictly increasing time order. Each pair of consecutive observations must respect maxRate.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["time", "value"],
+          "properties": {
+            "time": { "type": "number", "description": "Time in minutes from a common origin." },
+            "value": { "type": "number", "description": "Temperature in degrees Celsius." }
+          }
+        }
+      },
+      "maxRate": { "type": "number", "minimum": 0, "description": "Maximum absolute rate in degrees Celsius per minute." },
+      "time": { "type": "number", "description": "Query time in minutes from the same origin as the observations." },
+      "threshold": { "type": "number", "description": "Strict threshold in degrees Celsius. Equality counts as no." }
+    }
+  },
+  "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["classification", "bounds", "status"],
+    "properties": {
+      "classification": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind"],
+            "properties": { "kind": { "enum": ["measured", "outside the record"] } }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "beforeTime", "afterTime"],
+            "properties": {
+              "kind": { "const": "between observations" },
+              "beforeTime": { "type": "number" },
+              "afterTime": { "type": "number" }
+            }
+          }
+        ]
+      },
+      "bounds": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["min", "max"],
+        "properties": {
+          "min": { "type": "number" },
+          "max": { "type": "number" }
+        },
+        "description": "Inclusive feasible range at the query time."
+      },
+      "status": { "enum": ["determined", "undetermined"] },
+      "answer": { "enum": ["yes", "no"] },
+      "witnesses": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["above", "atOrBelow"],
+        "properties": {
+          "above": { "$ref": "#/$defs/curve", "description": "One curve consistent with the observations, strictly above at the query time." },
+          "atOrBelow": { "$ref": "#/$defs/curve", "description": "One curve consistent with the observations, at or below at the query time." }
+        }
+      }
+    },
+    "oneOf": [
+      {
+        "required": ["answer"],
+        "properties": { "status": { "const": "determined" } },
+        "not": { "required": ["witnesses"] }
+      },
+      {
+        "required": ["witnesses"],
+        "properties": { "status": { "const": "undetermined" } },
+        "not": { "required": ["answer"] }
+      }
+    ],
+    "$defs": {
+      "curve": {
+        "type": "array",
+        "minItems": 2,
+        "description": "Ordered knots in minutes and degrees Celsius. Connect each pair of consecutive knots with a straight segment.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["time", "value"],
+          "properties": {
+            "time": { "type": "number" },
+            "value": { "type": "number" }
+          }
+        }
+      }
+    }
+  }
+}

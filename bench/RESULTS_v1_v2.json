@@ -1,0 +1,51 @@
+{
+  "seed": 6986519,
+  "logs": 192,
+  "logsPerScenario": 64,
+  "questionsPerLog": 64,
+  "v1": {
+    "questions": 12288,
+    "ambiguous": 1973,
+    "confident": 11432,
+    "confidentDespiteAmbiguity": 1403,
+    "measuredClaims": 11432,
+    "falseMeasuredClaims": 3053
+  },
+  "byScenario": {
+    "consecutive gaps": {
+      "questions": 4096,
+      "ambiguous": 1355,
+      "confident": 4096,
+      "confidentDespiteAmbiguity": 1355,
+      "measuredClaims": 4096,
+      "falseMeasuredClaims": 2195
+    },
+    "edge gaps": {
+      "questions": 4096,
+      "ambiguous": 595,
+      "confident": 3240,
+      "confidentDespiteAmbiguity": 25,
+      "measuredClaims": 3240,
+      "falseMeasuredClaims": 402
+    },
+    "no gaps": {
+      "questions": 4096,
+      "ambiguous": 23,
+      "confident": 4096,
+      "confidentDespiteAmbiguity": 23,
+      "measuredClaims": 4096,
+      "falseMeasuredClaims": 456
+    }
+  },
+  "v2": {
+    "questions": 12288,
+    "ambiguous": 1973,
+    "confident": 10315,
+    "confidentDespiteAmbiguity": 0,
+    "measuredClaims": 8379,
+    "falseMeasuredClaims": 0,
+    "witnessPairs": 1973,
+    "validCurves": 3946,
+    "validPairs": 1973
+  }
+}
